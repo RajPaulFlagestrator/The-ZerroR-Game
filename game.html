@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Zerro Plant Builder</title>
+<meta name="claude:search" content="A building game for learning the Zerro Workbench quality workflows. You build an isometric industrial plant zone by zone (planning, civil, structural steel, equipment, piping, electrical, instrumentation, painting, insulation, quality management, commissioning, billing) by winning ordering, inspection and spot-the-error missions. Like a city builder crossed with a training simulator, with stars, ranks and a final certificate.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--ui:#15171c;--ui2:#20232b;--line:#343844;--ink:#f4f1ea;--dim:#aab0bd;--acc:#ff6b1a;--ok:#22c3e6;--bad:#ff4d5e;--gold:#ffc83d}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:#8fd3f4;color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow:hidden}
+h1,h2,h3,.disp{font-family:"Chakra Petch",Inter,sans-serif;line-height:1.05;margin:0}
+button{font:inherit;color:inherit;cursor:pointer;border:0;border-radius:10px;min-height:44px;padding:0 18px;background:var(--ui2)}
+button:focus-visible,.card:focus-visible,.fld:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.pri{background:var(--acc);color:#1a0d04;font-weight:700}
+.ghost{background:transparent;border:1px solid var(--line)}
+#app{display:grid;grid-template-rows:auto minmax(0,1fr);height:100%}
+header{display:flex;align-items:center;gap:14px;padding:8px 16px;background:var(--ui);border-bottom:2px solid var(--acc);flex-wrap:wrap}
+.logo{font-family:"Chakra Petch";font-weight:700;font-size:20px;letter-spacing:.5px}
+.logo b{color:var(--acc)}
+.hud{display:flex;gap:10px;align-items:center;margin-left:auto;flex-wrap:wrap}
+.chip{background:var(--ui2);border-radius:10px;padding:6px 12px;font-size:14px;display:flex;gap:8px;align-items:center}
+.chip strong{font-family:"Chakra Petch";font-size:17px}
+.rankbar{width:90px;height:6px;background:#0008;border-radius:4px;overflow:hidden}.rankbar i{display:block;height:100%;background:var(--gold)}
+main{display:grid;grid-template-columns:minmax(0,1fr) 380px;min-height:0}
+#world{position:relative;overflow:hidden;background:linear-gradient(#7cc8ef 0%,#bfe6f5 45%,#ffe6b5 100%)}
+#map{width:100%;height:100%;display:block}
+.cloud{position:absolute;background:#fff;border-radius:50px;opacity:.75;filter:blur(1px);animation:drift linear infinite}
+.cloud::before,.cloud::after{content:"";position:absolute;background:#fff;border-radius:50%}
+.cloud::before{width:55%;height:160%;left:15%;top:-70%}.cloud::after{width:40%;height:130%;left:48%;top:-45%}
+@keyframes drift{from{transform:translateX(-30vw)}to{transform:translateX(110vw)}}
+#side{background:var(--ui);border-left:1px solid var(--line);overflow:auto;padding:18px}
+.zone g{cursor:pointer}
+.zone:hover{filter:brightness(1.08)}
+.gh{fill:rgba(95,225,255,.08);stroke:#5fe1ff;stroke-width:1;stroke-dasharray:3 3}
+.rise{animation:rise 1.6s cubic-bezier(.2,1.4,.4,1);transform-box:fill-box;transform-origin:50% 100%}
+@keyframes rise{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+.sel{animation:pulse 1.4s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.35}}
+.tag{font:600 13px "Chakra Petch",sans-serif}
+.kick{font-size:13px;color:var(--dim)}
+.where{font-size:13px;color:var(--gold);margin:6px 0 14px}
+.flow{list-style:none;margin:0 0 18px;padding:0;position:relative}
+.flow li{position:relative;padding:7px 0 7px 30px;font-size:15px}
+.flow li::before{content:"";position:absolute;left:8px;top:13px;width:12px;height:12px;border-radius:50%;background:var(--zc,var(--acc))}
+.flow li:not(:last-child)::after{content:"";position:absolute;left:13px;top:27px;bottom:-9px;width:2px;background:var(--line)}
+.flow li.on::before{box-shadow:0 0 0 6px color-mix(in srgb,var(--zc) 35%,transparent)}
+.mis{display:grid;gap:10px}
+.mis button{display:flex;justify-content:space-between;align-items:center;text-align:left;padding:10px 14px;background:var(--ui2);border:1px solid var(--line)}
+.mis button:hover{border-color:var(--zc,var(--acc))}
+.mis small{display:block;color:var(--dim);font-size:13px}
+.stars{color:var(--gold);letter-spacing:2px;font-size:18px;white-space:nowrap}
+.stars i{color:#4a4f5c;font-style:normal}
+.locked{padding:16px;border:1px dashed var(--line);border-radius:12px;color:var(--dim)}
+#modal{position:fixed;inset:0;background:#05070bcc;display:none;place-items:center;padding:16px;z-index:5;backdrop-filter:blur(4px)}
+#modal.show{display:grid}
+.box{background:var(--ui);border:1px solid var(--line);border-radius:18px;width:min(980px,100%);max-height:calc(100vh - 32px);overflow:auto;padding:24px;box-shadow:0 30px 80px #000a;border-top:4px solid var(--zc,var(--acc))}
+.box h2{font-size:clamp(26px,4vw,40px);margin-bottom:6px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.sp{flex:1}
+.slots{display:grid;gap:8px;counter-reset:s;margin:16px 0}
+.slot{counter-increment:s;display:flex;align-items:center;gap:12px;min-height:50px;border:2px dashed var(--line);border-radius:12px;padding:6px 12px;font-weight:500}
+.slot::before{content:counter(s);font:700 18px "Chakra Petch";width:30px;height:30px;display:grid;place-items:center;border-radius:8px;background:var(--ui2);flex:none}
+.slot.f{border-style:solid;border-color:var(--zc);background:color-mix(in srgb,var(--zc) 12%,transparent);cursor:pointer}
+.slot.good{border-color:var(--ok);background:#22c3e622}.slot.bad{border-color:var(--bad);background:#ff4d5e22}
+.tray{display:flex;flex-wrap:wrap;gap:8px}
+.card{background:var(--ui2);border:1px solid var(--line);border-radius:12px;padding:10px 14px;cursor:pointer;font-weight:500;animation:pop .3s}
+.card:hover{border-color:var(--zc);transform:translateY(-2px)}
+@keyframes pop{from{transform:scale(.8);opacity:0}}
+.belt{position:relative;margin:18px 0;padding:26px;border-radius:16px;background:repeating-linear-gradient(90deg,#262a33 0 28px,#1d2027 28px 56px);animation:belt 1s linear infinite;overflow:hidden}
+@keyframes belt{to{background-position:56px 0}}
+.item{background:#f4f1ea;color:#16181d;border-radius:12px;padding:20px 22px;font:600 clamp(18px,2.6vw,24px)/1.25 "Chakra Petch";box-shadow:0 10px 0 #0006;animation:slide .45s cubic-bezier(.2,1.3,.4,1)}
+@keyframes slide{from{transform:translateX(-120%) rotate(-4deg)}}
+.item small{display:block;font:500 13px Inter;color:#59606e;margin-bottom:6px}
+.timer{height:8px;background:#0006;border-radius:6px;overflow:hidden;margin-top:12px}.timer i{display:block;height:100%;background:var(--gold);transition:width linear}
+.big{flex:1;min-height:64px;font:700 20px "Chakra Petch"}
+.pass{background:var(--ok);color:#03151a}.hold{background:var(--bad);color:#2a0307}
+.fb{margin-top:14px;padding:14px 16px;border-radius:12px;background:var(--ui2);border-left:5px solid var(--ok)}
+.fb.no{border-left-color:var(--bad)}
+.doc{background:#f7f5ef;color:#1b1e24;border-radius:14px;padding:18px;margin:16px 0;box-shadow:0 12px 30px #0006}
+.doc h3{font-size:20px;margin-bottom:12px;color:#1b1e24}
+.dg{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+.fld{border:2px solid #d9d4c6;border-radius:10px;padding:8px 12px;cursor:pointer;background:#fff;transition:transform .15s}
+.fld:hover{border-color:#ff6b1a;transform:translateY(-2px)}
+.fld span{display:block;font-size:13px;color:#6b7280}.fld b{font-weight:600}
+.fld.found{border-color:var(--bad);background:#ffe3e6}.fld.okc{border-color:#22c3e6;background:#e3f8fd;animation:shake .3s}
+@keyframes shake{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+.why{font-size:14px;color:#9f1325;margin-top:6px;font-weight:500}
+.lives{font-size:22px;color:var(--bad);letter-spacing:4px}
+.golden{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0}
+.golden span{padding:8px 12px;border-radius:10px;background:var(--ui2);border:1px solid var(--line);font-weight:500;position:relative;animation:pop .4s backwards}
+.golden span:not(:last-child)::after{content:"›";position:absolute;right:-9px;top:6px;color:var(--acc);font-weight:700}
+.result{text-align:center;padding:10px 0}
+.result .stars{font-size:54px}
+.toast{position:fixed;left:50%;top:76px;transform:translateX(-50%);background:var(--acc);color:#1a0d04;font:700 20px "Chakra Petch";padding:12px 24px;border-radius:14px;z-index:9;animation:toast 3s forwards;pointer-events:none}
+@keyframes toast{0%{opacity:0;transform:translate(-50%,-20px)}10%,80%{opacity:1;transform:translate(-50%,0)}100%{opacity:0}}
+#fx{position:fixed;inset:0;pointer-events:none;z-index:8}
+.gloss{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;margin-top:14px}
+.gloss div{background:var(--ui2);border-radius:10px;padding:10px 12px;font-size:14px}.gloss b{color:var(--gold);font-family:"Chakra Petch";font-size:16px}
+.cert{text-align:center;border:3px double var(--gold);border-radius:16px;padding:28px;background:radial-gradient(circle at 50% 0,#3a2a0a,#15171c 70%)}
+.cert h2{color:var(--gold)}
+input{font:inherit;font-size:16px;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--ui2);color:var(--ink)}
+.foot{font-size:13px;color:var(--dim);margin-top:18px}
+@media(max-width:900px){body{overflow:auto}#app{height:auto}main{grid-template-columns:1fr}#world{height:62vh}#side{border-left:0;border-top:1px solid var(--line)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+<header>
+  <div class="logo">ZERRO <b>PLANT BUILDER</b></div>
+  <div class="hud" id="hud"></div>
+</header>
+<main>
+  <div id="world"><svg id="map" role="img" aria-label="Isometric plant site with twelve discipline zones"></svg></div>
+  <aside id="side"></aside>
+</main>
+</div>
+<div id="modal" role="dialog" aria-modal="true"><div class="box" id="box"></div></div>
+<canvas id="fx"></canvas>
+<script>
+{
+/* ---------- CONTENT: every discipline, from the Zerro Workbench screens ---------- */
+const ZONES=[
+{id:"plan",name:"Planning Tower",area:"Planning",kind:"plan",hue:205,where:"Planning › WBS · MDR · MDR progress · Import Center",
+ brief:["Configure the project","Build the WBS","Load data in Import Center","Register deliverables in the MDR","Track MDR progress"],
+ seq:{t:"Set up the project brain",steps:["Set up the project configuration","Break the scope into a WBS","Load schedules and quantities through Import Center","Register every deliverable in the MDR","Update each document's status as it moves","Read MDR progress against the plan"]},
+ gate:{t:"Ready to load?",items:[["Import file uses the same columns as the template",1,"Import Center expects the template layout, so matching columns load cleanly."],["A deliverable has no WBS element",0,"Every deliverable hangs off the WBS, otherwise its progress cannot roll up."],["Two different areas share the same WBS code",0,"Codes must be unique or progress is counted twice."],["MDR document has a revision and a status",1,"Revision and status are what MDR progress is measured on."],["Progress reported for a document missing from the MDR",0,"Register it first. Unregistered work has no baseline to measure against."],["Project configured before data is imported",1,"Configuration sets the lists and codes that imported rows point to."]]},
+ hunt:{t:"MDR entry PRJ-PIP-ISO-0041",f:[["Document no.","PRJ-PIP-ISO-0041"],["Title","Isometric, line 6\"-P-1021"],["WBS element","Not assigned","Without a WBS element the progress of this document cannot roll up."],["Revision","B"],["Status","Issued for review"],["Progress","100% complete","Issued for review is not complete. Progress and status disagree."]]}},
+{id:"civil",name:"Civil Foundations",area:"Civil",kind:"civil",hue:32,where:"Civil › Activities › Piling · Earthworks · Structures · Grouting · Fireproofing · Roads",
+ brief:["Client specs, procedures, ITP","Mix design, RMC assessment, rebar testing","Material approval & IMIR","Activity reports: piling, earthworks, foundations, roads","RFI to the client","Logs, dashboard & AI dashboard"],
+ seq:{t:"Pour a pile, the right way",steps:["ECPT testing at the pile location","Survey inspection of the pile position","Pre-pour card checks","Pour card during concreting","Concrete cube compressive strength","Pile integrity test","Pile load test","Pile test summary & inspection log"]},
+ gate:{t:"Pour or hold?",items:[["Pre-pour card complete, cage checked, survey accepted",1,"All pre-pour checks are done, so concreting can start."],["Pile position never surveyed, concrete truck waiting",0,"Survey inspection comes before any pour."],["Cube result below the specified grade",0,"Low strength is a non-conformance: hold and raise an NCR."],["Compaction test meets the specified density",1,"The layer passes and the next layer can follow."],["Filling material used before material approval",0,"Material must be approved before it is used."],["Final earthwork inspection signed by contractor and client manager",1,"Both signatures make the record complete."]]},
+ hunt:{t:"Pour card P-112",f:[["Pile no.","P-112"],["Concrete grade","As per approved mix design"],["Pre-pour card","Not attached","The pour card depends on an accepted pre-pour card."],["Pour date","14-Jan-2027"],["Cube samples","None taken","Cubes are taken at the pour, or strength can never be proven."],["Contractor signature","Signed"]]}},
+{id:"steel",name:"Structural Steel",area:"Structural Steel",kind:"steel",hue:12,where:"Structural Steel › Fitup · Weld Visual · NDT · Member release · Erection · Final inspection",
+ brief:["Material approval & material testing","IMIR incoming inspection","Fit-up report","Weld visual","NDT offer, then report: MPT, DPT, RT","Member release, alignment, bolt tightening","Erection of members, grating, handrail","Final inspection & punch listing"],
+ seq:{t:"Raise the steel",steps:["Material approval & testing","IMIR incoming inspection","Fit-up inspection","Weld visual inspection","NDT offer, then NDT report","Member release","Erection, alignment & bolt tightening","Final inspection & punch list"]},
+ gate:{t:"Release or hold?",items:[["Weld with visible undercut sent straight to NDT",0,"Fix visual defects first. NDT follows an accepted visual."],["MPT report raised with no NDT offer",0,"Every NDT report is made against an offer."],["Bolts tightened and recorded on the bolt tightening report",1,"Recorded torque is the proof the joint is done."],["Member released after fit-up, weld and NDT were accepted",1,"That is exactly when a member is ready for release."],["Grating fixed on a member that was never released",0,"Erection follows member release."],["Mill certificate matches the approved material",1,"Traceability is intact, so the material can be used."]]},
+ hunt:{t:"Weld visual report WV-0212",f:[["Joint","B-14 / W3"],["Fit-up report","FU-0198 accepted"],["Welder","Not recorded","Every weld must name a qualified welder."],["Visual result","Accepted"],["Fit-up date","05-Feb-2027"],["Visual date","02-Feb-2027","The weld was inspected before its fit-up. The dates are out of order."]]}},
+{id:"equip",name:"Equipment Yard",area:"Equipment",kind:"equip",hue:195,where:"Equipment › Static · Rotating · Tray · Air fin · EOT cranes · Dossiers",
+ brief:["Specs, procedures, ITP, drawings","IMIR & equipment dossiers","WPS-PQR & welder qualification","Fit-up, weld, NDT & PWHT","Erection checklists by equipment type","Alignment & dimension checks","Punch list & as-built drawings"],
+ seq:{t:"Install an air fin cooler",steps:["Pre-installation inspection","Equipment erection","Orientation & centreline check","Bundle alignment","Plenum, louvers & members checklist","Tip clearance","Blade angle","Pump & pulley alignment"]},
+ gate:{t:"Accept or hold?",items:[["A welder missing from the qualification log welds a nozzle",0,"Only qualified welders, matched to the WPS-PQR."],["EOT crane rails inspected before the crane is erected",1,"Railing inspection comes before erection."],["Equipment set down with no orientation check",0,"Orientation and centreline are checked before anything is bolted down."],["Dossier holds every IMIR report for the item",1,"A complete dossier is what gets handed over."],["Fan blade angle set to the datasheet and recorded",1,"Recorded against the datasheet, so it is accepted."],["Punch item closed without re-inspection",0,"Punch items close only after re-inspection."]]},
+ hunt:{t:"EOT crane, dimension report",f:[["Crane tag","EOT-301"],["Railing inspection","Pending","Rails must pass before erection and dimension checks."],["Erection report","Accepted"],["Measured by","QC inspector"],["Contractor signature","Not signed","The contractor signs first, then the client manager."],["Client manager signature","Waiting"]]}},
+{id:"piping",name:"Piping Rack",area:"Piping",kind:"piping",hue:48,where:"Piping › Fitup · Weld · NDT · Offer lot · Spool erection · Loop files",
+ brief:["Specs, procedures, ITP","WPS & welder logs","Fit-up","Weld","Offer an NDT lot","RT, PAUT, MPT, DPT, PMI, hardness, ferrite","PWHT where required","Spool erection, line history, loop file, punch list"],
+ seq:{t:"From joint to loop file",steps:["Fit-up inspection","Weld by a qualified welder","Weld visual","Offer an NDT lot","RT or PAUT and surface NDT","PWHT and hardness where required","Spool erection","Line history, loop file & punch list"]},
+ gate:{t:"Read the NDT results",items:[["RT film: accepted",1,"The joint moves on."],["RT film: porosity beyond the limit",0,"Repair and re-shoot. Every repair counts in the repair rate."],["PMI: wrong alloy on a stainless spool",0,"Wrong material is replaced, not repaired."],["Hardness after PWHT within specification",1,"Heat treatment worked, so the joint is accepted."],["Joint welded by a welder whose qualification expired",0,"Welder qualification must be valid on the day of welding."],["Ferrite check on a duplex weld within range",1,"Within range means the weld metal balance is right."]]},
+ hunt:{t:"NDT offer lot OL-077",f:[["Joints","W-21, W-22, W-23"],["Fit-up","Accepted"],["Weld visual","W-23 not inspected","Only joints with an accepted visual go into an NDT lot."],["NDT method","RT"],["WPS","WPS-CS-01"],["Welder","W-117 (qualification expired)","Joints by an unqualified welder cannot be offered."]]}},
+{id:"elec",name:"Electrical Substation",area:"Electrical",kind:"elec",hue:220,where:"Electrical › Activities › Earthing · Trays · Cables · Transformers · Motors · Lighting",
+ brief:["Specs, procedures, ITP, drawings","Material approval & IMIR","Earthing & lightning protection","Cable tray system","Cable laying, IR, glanding, termination","Continuity","Transformer & NGR, HV/MV/LV motors & LCS, bus duct","Lighting, small power & illumination"],
+ seq:{t:"Power up a motor",steps:["Earthing system check","Install the cable tray","Lay the cable","Insulation resistance (IR) test","Glanding","Termination","Continuity test","Motor & local control station checks"]},
+ gate:{t:"Energise or hold?",items:[["IR value below acceptance on a power cable",0,"Find the fault and re-test before termination."],["Cable laid on a tray that was never inspected",0,"Trays are inspected before cables go on them."],["Earth pit resistance within the limit",1,"The earthing is good."],["Continuity confirmed end to end",1,"The circuit is complete."],["Termination done before the IR test",0,"IR comes after laying and before glanding and termination."],["Distribution board installed as per drawing and checked",1,"Matches the drawing, so it is accepted."]]},
+ hunt:{t:"Cable laying & IR report",f:[["Cable tag","PC-1120"],["From / To","MCC-2 → motor P-101A"],["Tray inspection","Not done","Cables go only on inspected trays."],["IR test","Not recorded","Termination cannot be accepted without an IR result."],["Glanding","Done"],["Contractor signature","Signed"]]}},
+{id:"inst",name:"Instrument House",area:"Instrumentation",kind:"inst",hue:265,where:"Instrumentation › Calibrations · Tubing · Cabling · Fire & gas · Telecom · Loop check",
+ brief:["QMS, material approval, IMIR, RFI","Instrument & valve calibration","Impulse tubing & instrument air manifolds","Instrument & fiber optic cabling","Fire & gas and alarm system, telecom","Instrument loop check"],
+ seq:{t:"Bring a loop alive",steps:["Incoming inspection (IMIR)","Calibrate instruments & valves","Install the instrument","Tubing: impulse & instrument air","Cabling: instrument & fiber optic","Loop check","Hand over to commissioning"]},
+ gate:{t:"Pass the loop?",items:[["Transmitter installed with no calibration record",0,"Calibrate first. No record, no install."],["Impulse tubing leak test passed",1,"Tight tubing, so the reading can be trusted."],["Loop check started with cables not terminated",0,"A loop check needs a complete loop."],["Fire & gas detector tested and alarm seen in the control room",1,"Field to control room proven."],["Calibration certificate belongs to a different tag",0,"The certificate must match the tag exactly."],["Fiber continuity test passed",1,"The link is good."]]},
+ hunt:{t:"Loop check LC-PT-2031",f:[["Tag","PT-2031"],["Calibration","CAL-0874 for PT-2013","The certificate is for a different tag."],["Cabling","Terminated"],["Tubing leak test","Not done","Leak test comes before the loop check."],["Signal at control system","4–20 mA confirmed"],["Result","Accepted"]]}},
+{id:"paint",name:"Paint Shop",area:"Painting",kind:"paint",hue:350,where:"Painting › Painting stages · Shop · Field · Structure & equipment",
+ brief:["Specs, procedures, ITP","Paint material approval & IMIR","Painting stages from the master","Shop painting","Field painting","Structure & equipment painting","RFI & dashboard"],
+ seq:{t:"Protect the steel",steps:["Approve the paint system","Incoming inspection of paint (IMIR)","Surface preparation","Primer coat","Intermediate coat","Finish coat","Final film thickness check & RFI"]},
+ gate:{t:"Coat or stop?",items:[["Primer applied on an unprepared surface",0,"No surface prep, no adhesion. Stop."],["Paint batch past its shelf life",0,"Expired paint is rejected."],["Dry film thickness within the specified range",1,"The coat is accepted."],["Field touch-up of damaged shop paint, recorded",1,"Damage repaired and on record."],["Coating while humidity is outside the limit",0,"Painting conditions must be within limits."],["Paint from the approved manufacturer",1,"Approved material, ready to use."]]},
+ hunt:{t:"Shop painting report SP-0331",f:[["Item","Pipe support PS-44"],["Surface preparation","Done & inspected"],["Primer batch","Expired 3 months ago","Expired paint must not be used."],["Coat","Intermediate"],["Film thickness","Not measured","Every coat is measured before the next one."],["Inspector","QC painting"]]}},
+{id:"insul",name:"Insulation Works",area:"Insulation",kind:"insul",hue:180,where:"Insulation › Piping hot · Equipment hot · Piping & equipment cold",
+ brief:["Specs, procedures, ITP","Material approval","Insulation stages from the master","Piping hot insulation","Equipment hot insulation","Piping & equipment cold insulation","RFI"],
+ seq:{t:"Wrap a cold line",steps:["Approve the insulation material","Confirm pressure test & painting are done","Apply the insulation","Seal the vapour barrier","Fit the cladding","Inspect & raise the RFI"]},
+ gate:{t:"Wrap or wait?",items:[["Insulating a line before its pressure test",0,"Test first. Insulation would hide a leak."],["Insulation material is wet",0,"Wet insulation does not insulate."],["Cold insulation with the vapour barrier sealed",1,"Sealed barrier, no condensation inside."],["Cladding overlaps so water runs off",1,"Correct overlap keeps water out."],["Insulation over unpainted pipe",0,"Painting comes before insulation."],["Material from the approved list",1,"Approved, ready to use."]]},
+ hunt:{t:"Cold insulation report CI-0045",f:[["Line","2\"-CW-3301"],["Painting","Accepted"],["Pressure test","Pending","Never insulate an untested line."],["Vapour barrier","Not applied","Cold insulation needs a sealed vapour barrier."],["Cladding","Fitted"],["Contractor signature","Signed"]]}},
+{id:"qms",name:"Quality HQ",area:"Quality Management",kind:"qms",hue:28,where:"Quality Management › Audits · Findings · NCR · SOQ · Alerts · KPI · MCQR",
+ brief:["Auditors & audit plan","Raise & conduct the audit","Record findings per discipline","Corrective action cycle","Close the audit","NCR, SOQ, alerts, lessons, training","KPI & monthly quality report"],
+ seq:{t:"Close an audit finding",steps:["Record the finding","Contractor submits root cause & proposal","Quality approves the proposal","Contractor completes the action with evidence","Quality verifies and closes","Close the audit"]},
+ gate:{t:"Allowed or blocked?",items:[["Close an audit while a finding is still open",0,"Every finding must be closed first."],["A Good Practice finding needs no corrective action",1,"Good Practice closes on its own."],["Add findings before the actual audit date is saved",0,"Findings unlock only after the audit is conducted."],["RT weld repair KPI is 2.0% against a 2% limit",0,"Equal to the limit counts as exceeded."],["Reject a proposal with a written reason",1,"A rejection always carries its reason."],["Cancel an NCR without a reason",0,"Cancelling needs a reason."]]},
+ hunt:{t:"Finding AUD-0014-F02, proposal",f:[["Type","NCR"],["Root cause category","Method"],["5 Why","No Why entered","At least one Why is required."],["Disposition","Not selected","NCR proposals need a disposition."],["Planned completion","20-Jan-2027"],["Proposed by","Contractor QC lead"]]}},
+{id:"comm",name:"Commissioning Unit",area:"Commissioning",kind:"comm",hue:5,where:"Commissioning › Create systems · Commissioning files · Punch lists · System dashboard",
+ brief:["Create systems","Assign tags & loop files","Check sheets for every discipline: mechanical, piping, electrical, instrumentation, HVAC, fire & gas, telecom, safety","Discipline & loop punch lists","System dashboard","Hand over for start-up"],
+ seq:{t:"Hand over a system",steps:["Create the system","Assign tags & loop files","Complete check sheets per discipline","Clear the punch items","Review the system dashboard","Hand over for start-up"]},
+ gate:{t:"Ready for start-up?",items:[["Hand over a system with open critical punch items",0,"Critical punch items close before handover."],["Every check sheet for the system is signed",1,"Complete and signed, so the system is ready."],["A loop file with no loop check",0,"Loop check first."],["Punch item closed after re-inspection",1,"Closed the right way."],["A tag not linked to any system",0,"An unlinked tag would never be checked."],["System dashboard shows 100% check sheets done",1,"Green across the board."]]},
+ hunt:{t:"System SYS-12, handover",f:[["System","SYS-12 Cooling water"],["Check sheets","48 of 50 signed","Every check sheet must be signed."],["Loop checks","Complete"],["Critical punch items","2 open","Critical punch items close before handover."],["Loop files","Linked"],["Dashboard","Reviewed"]]}},
+{id:"bill",name:"Billing Bank",area:"Contractor Billing",kind:"bill",hue:45,where:"Contractor Billing › Quantity certification · Invoice summary · Final invoice · History",
+ brief:["Signed work feeds the stage source","Quantity certification","Client approval","Invoice summary","Final invoice","Tax invoice & history"],
+ seq:{t:"Get paid for real work",steps:["Work completed and signed off","Pick quantities from the stage source","Contractor signs the quantity certification","Client approves the quantity certification","Approve the invoice summary","Approve the final invoice","Issue the tax invoice"]},
+ gate:{t:"Bill it or block it?",items:[["Bill quantities from reports that are not signed",0,"Only signed work can be billed."],["Quantity certification approved by the client",1,"Approved quantities move to the invoice."],["Raise an invoice before quantity certification",0,"Certification comes first."],["The same quantity appears in two invoices",0,"Billing history stops double billing."],["Final invoice matches the approved summary",1,"Consistent, ready to issue."],["Contractor's digital signature on the certification",1,"Signed, so it can go to the client."]]},
+ hunt:{t:"Quantity certification QC-0009",f:[["Period","Nov 2026"],["Status","Pending client approval"],["Quantity","1,240 weld inches","Signed reports total 1,180. Only signed work is billed."],["Stage source","Weld stage"],["Contractor signature","Not signed","The contractor signs before it goes to the client."],["Rate","As per contract"]]}}
+];
+const GOLDEN=["Client specs","Procedures","ITP","Material approval","IMIR","Activity report","Contractor signature","Client manager signature","RFI","Dashboard","Billing"];
+const GLOSS=[["IMIR","Incoming material inspection report: material is checked when it arrives."],["ITP","Inspection and test plan: which checks happen at each step, and who witnesses them."],["RFI","Request for inspection: the client is asked to inspect or witness."],["WBS","Work breakdown structure: the project split into areas and activities."],["MDR","Master document register: every deliverable with its revision and status."],["ECPT","Electrical cone penetration test, done at a pile location before piling."],["PIT","Pile integrity test."],["NDT","Non-destructive testing: RT, PAUT, MPT, DPT and others."],["RT · PAUT","Radiography and phased array ultrasonic testing of welds."],["MPT · DPT","Magnetic particle and dye penetrant testing of surfaces."],["PMI","Positive material identification: proves the alloy."],["PWHT","Post weld heat treatment, followed by a hardness check."],["WPS · PQR","Welding procedure and its qualification record."],["IR test","Insulation resistance test of a cable."],["NGR · LCS","Neutral grounding resistor · local control station."],["EOT","Electric overhead travelling crane."],["DFT","Dry film thickness of a paint coat."],["Loop check","Proves an instrument signal end to end."],["Punch list","Items still to fix before handover."],["NCR","Non-conformance report: a requirement was not met."],["SOQ","Site quality observation."],["CAPA","Corrective action: root cause, proposal, action, verification."],["MCQR","Monthly quality report."],["Quantity certification","The certified amount of work that can be billed."]];
+const RANKS=[[0,"Trainee"],[12,"Inspector"],[36,"QC Engineer"],[66,"Quality Manager"],[96,"Project Director"]];
+const MT={seq:["Sequence","Put the steps in order"],gate:["Gatekeeper","Pass or hold each item"],hunt:["Spot the error","Find what is wrong"]};
+
+/* ---------- STATE ---------- */
+const KEY="zerro-plant-builder-v1";
+let S={stars:{},open:false,sound:true,name:"",seen:false,sel:0};
+try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||"{}"))}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+window.claude?.hot?.snapshot?.(()=>S);
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+const st=(z,m)=>(S.stars[z.id]||{})[m]||0;
+const prog=z=>["seq","gate","hunt"].filter(m=>st(z,m)>0).length;
+const total=()=>ZONES.reduce((a,z)=>a+st(z,"seq")+st(z,"gate")+st(z,"hunt"),0);
+const built=()=>ZONES.filter(z=>prog(z)===3).length;
+const unlocked=i=>S.open||i===0||prog(ZONES[i-1])===3;
+const rank=()=>{const t=total();let r=RANKS[0],n=null;RANKS.forEach((x,i)=>{if(t>=x[0]){r=x;n=RANKS[i+1]}});return{r,n,t}};
+const starStr=n=>"★".repeat(n)+"<i>"+"★".repeat(3-n)+"</i>";
+
+/* ---------- SOUND ---------- */
+let ac;
+function tone(f,d=.12,type="square",v=.06,delay=0){if(!S.sound)return;try{ac=ac||new AudioContext();const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+delay;o.type=type;o.frequency.setValueAtTime(f,t);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)}catch(e){}}
+const sfx={tap:()=>tone(660,.06,"triangle"),good:()=>[523,659,784].forEach((f,i)=>tone(f,.14,"triangle",.07,i*.07)),bad:()=>tone(140,.25,"sawtooth",.05),build:()=>[262,330,392,523,659,784,1047].forEach((f,i)=>tone(f,.2,"square",.05,i*.08))};
+
+/* ---------- ISOMETRIC WORLD ---------- */
+const TW=30,TH=15,iso=(x,y,z=0)=>[(x-y)*TW,(x+y)*TH-z];
+let G=false,F=1;
+const hsl=(c,d=0)=>`hsl(${c[0]} ${c[1]}% ${Math.max(5,Math.min(97,c[2]+d))}%)`;
+const P=a=>a.map(p=>p.map(n=>n.toFixed(1)).join(",")).join(" ");
+function B(x,y,w,d,h,c,z=0){h*=F;z*=F;const q=(a,b,zz)=>iso(a,b,zz);
+ const top=[q(x,y,z+h),q(x+w,y,z+h),q(x+w,y+d,z+h),q(x,y+d,z+h)],l=[q(x,y+d,z),q(x+w,y+d,z),q(x+w,y+d,z+h),q(x,y+d,z+h)],r=[q(x+w,y,z),q(x+w,y+d,z),q(x+w,y+d,z+h),q(x+w,y,z+h)];
+ if(G)return `<polygon class="gh" points="${P(l)}"/><polygon class="gh" points="${P(r)}"/><polygon class="gh" points="${P(top)}"/>`;
+ return `<polygon points="${P(l)}" fill="${hsl(c)}"/><polygon points="${P(r)}" fill="${hsl(c,-14)}"/><polygon points="${P(top)}" fill="${hsl(c,12)}"/>`}
+function C(x,y,r,h,c,z=0,bands=0){h*=F;z*=F;const[cx,cy]=iso(x,y,z),ry=r/2;
+ const body=`M${cx-r},${cy}V${cy-h}H${cx+r}V${cy}A${r},${ry} 0 0 1 ${cx-r},${cy}Z`;
+ if(G)return `<path class="gh" d="${body}"/><ellipse class="gh" cx="${cx}" cy="${cy-h}" rx="${r}" ry="${ry}"/>`;
+ let s=`<path d="${body}" fill="${hsl(c)}"/><path d="${body}" fill="url(#cyl)"/>`;
+ for(let i=1;i<=bands;i++){const yy=cy-h*i/(bands+1);s+=`<path d="M${cx-r},${yy}A${r},${ry} 0 0 0 ${cx+r},${yy}" fill="none" stroke="${hsl(c,-25)}" stroke-width="1.2"/>`}
+ return s+`<ellipse cx="${cx}" cy="${cy-h}" rx="${r}" ry="${ry}" fill="${hsl(c,10)}"/>`}
+function L(x1,y1,z1,x2,y2,z2,col,w=2){const a=iso(x1,y1,z1*F),b=iso(x2,y2,z2*F);return `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="${G?"#5fe1ff":col}" stroke-width="${w}" stroke-linecap="round" ${G?'stroke-dasharray="3 3" opacity=".7"':""}/>`}
+function art(z,ox,oy){
+ const b=(x,y,w,d,h,c,zz)=>B(ox+x,oy+y,w,d,h,c,zz),c=(x,y,r,h,col,zz,n)=>C(ox+x,oy+y,r,h,col,zz,n),l=(x1,y1,z1,x2,y2,z2,col,w)=>L(ox+x1,oy+y1,z1,ox+x2,oy+y2,z2,col,w);
+ const steel=[12,72,48],white=[210,10,88],conc=[35,8,72];let s="";
+ switch(z.kind){
+ case"plan":s=b(.3,.3,2.4,2.4,18,[210,10,78])+b(1,1,1,1,120,[205,35,52],18)+b(.8,.8,1.4,1.4,26,[195,65,68],138)+l(1.5,1.5,164,1.5,1.5,205,"#3b3f47",2);break;
+ case"civil":s=b(.2,.2,2.6,2.6,8,conc);[[.6,.6],[1.5,.6],[.6,1.5],[1.5,1.5],[.6,2.4],[1.5,2.4]].forEach(p=>s+=c(p[0],p[1],5,26,[30,6,62],8));s+=b(2,.4,.7,.7,20,[35,10,80],8)+b(2.1,.5,.5,.5,14,[35,10,85],28)+b(1.95,1.4,.8,1.2,34,[45,85,55],8);break;
+ case"steel":[[.4,.4],[1.4,.4],[2.4,.4],[.4,2.4],[1.4,2.4],[2.4,2.4],[.4,1.4],[2.4,1.4]].forEach(p=>s+=b(p[0],p[1],.18,.18,112,steel));[56,104].forEach(h=>{s+=b(.4,.4,2.18,.16,7,steel,h)+b(.4,.4,.16,2.18,7,steel,h)+b(2.4,.4,.16,2.18,7,steel,h)+b(.4,2.4,2.18,.16,7,steel,h)});s+=b(.4,.4,2.18,2.18,3,[210,8,62],112);break;
+ case"equip":s=b(.2,.2,2.6,2.6,6,conc)+c(.9,.9,16,124,white,6,4)+c(2.1,.9,22,46,[200,12,80],6,1);[[.6,1.9],[2.4,1.9],[.6,2.6],[2.4,2.6]].forEach(p=>s+=b(p[0],p[1],.1,.1,42,steel,6));s+=b(.5,1.8,2.1,.9,12,[205,18,58],48);[1,1.6,2.2].forEach(x=>{const[cx,cy]=iso(ox+x,oy+2.25,60*F);if(!G)s+=`<ellipse cx="${cx}" cy="${cy}" rx="12" ry="6" fill="#2a2f38"/><g transform="translate(${cx} ${cy}) scale(1 .5)"><path d="M-10 0H10M0-10V10" stroke="#9aa3b2" stroke-width="3"><animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="1s" repeatCount="indefinite"/></path></g>`});break;
+ case"piping":[.3,1.2,2.1].forEach(x=>{s+=b(x,.9,.16,.16,76,steel)+b(x,2.1,.16,.16,76,steel)});[40,76].forEach(h=>[.3,1.2,2.1].forEach(x=>s+=b(x,.9,.16,1.36,6,steel,h)));[["#f2c230",1.1,46],["#2f80ed",1.4,46],["#c9ced8",1.75,46],["#e0453a",2.0,46],["#f2c230",1.2,82],["#8a94a6",1.6,82],["#2f80ed",1.95,82]].forEach(p=>s+=l(-.1,p[1],p[2],2.9,p[1],p[2],p[0],6));s+=l(2.7,1.4,46,2.7,1.4,0,"#2f80ed",6)+l(2.7,1.4,0,2.9,2.6,0,"#2f80ed",6);break;
+ case"elec":s=b(.2,.3,1.2,1.3,44,[205,12,80])+b(1.7,.4,.8,.6,30,[205,15,46])+b(1.7,1.4,.8,.6,30,[205,15,46]);[2.1].forEach(x=>{s+=l(x,.7,30,x,.7,46,"#c9ced8",3)+l(x,1.7,30,x,1.7,46,"#c9ced8",3)});s+=l(.9,2.5,0,1.1,2.5,120,"#566070",2)+l(1.3,2.5,0,1.1,2.5,120,"#566070",2)+l(.8,2.5,90,1.4,2.5,90,"#566070",2)+l(.9,2.5,40,1.3,2.5,80,"#566070",1)+l(1.3,2.5,40,.9,2.5,80,"#566070",1);break;
+ case"inst":s=b(.3,.3,2,1.3,36,[45,30,82])+b(.3,.3,2,1.3,5,[45,10,40],36)+b(.6,1.9,.3,.3,16,[265,30,55])+b(1.2,1.9,.3,.3,16,[265,30,55]);s+=l(2.4,2.3,0,2.5,2.4,126,"#d04a4a",2)+l(2.6,2.2,0,2.5,2.4,126,"#d04a4a",2);{const[cx,cy]=iso(ox+2.5,oy+2.4,112*F);if(!G)s+=`<ellipse cx="${cx+9}" cy="${cy}" rx="9" ry="12" fill="#eef1f6" stroke="#8a94a6"/>`}break;
+ case"paint":s=c(1,1,34,62,[0,0,95],0,0)+c(1,1,34.5,9,[350,75,52],40)+c(2.2,2.3,22,46,[0,0,93])+c(2.2,2.3,22.5,7,[215,70,50],30);break;
+ case"insul":s=c(.8,1,14,116,[210,6,84],0,6)+c(1.8,1.1,12,92,[210,6,82],0,5)+c(2.4,2.2,18,62,[210,6,86],0,3)+l(.8,1,60,1.8,1.1,60,"#c9ced8",5);break;
+ case"qms":s=b(.3,.4,2.3,1.7,72,[200,35,66])+b(.3,.4,2.3,1.7,6,[210,10,38],72);{const[cx,cy]=iso(ox+1.45,oy+1.25,(78+26)*F);if(!G)s+=`<circle cx="${cx}" cy="${cy}" r="17" fill="#ff6b1a" stroke="#fff" stroke-width="3"/><path d="M${cx-8} ${cy}l6 6 11-12" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>`}break;
+ case"comm":s=c(.8,.8,14,156,white,0,7)+c(1.6,1.1,11,124,white,0,5)+l(.8,.8,100,1.6,1.1,100,"#8a94a6",4)+l(2.5,2.4,0,2.5,2.4,176,"#4b5260",4);{const[cx,cy]=iso(ox+2.5,oy+2.4,176*F);if(!G&&F===1)s+=`<path d="M${cx} ${cy-30}C${cx+12} ${cy-12} ${cx+8} ${cy} ${cx} ${cy}C${cx-8} ${cy} ${cx-12} ${cy-12} ${cx} ${cy-30}Z" fill="#ff8a1f"><animateTransform attributeName="transform" type="scale" additive="sum" values="1 1;1.08 .9;.95 1.1;1 1" dur=".6s" repeatCount="indefinite"/></path><circle cx="${cx}" cy="${cy-8}" r="4" fill="#ffe08a"/>`}break;
+ case"bill":s=b(.3,.5,2.2,1.4,14,[40,20,86]);[.5,1,1.5,2].forEach(x=>s+=c(x,1.85,5,50,[40,15,92],14));s+=b(.2,.4,2.4,1.6,10,[40,22,80],64);for(let i=0;i<6;i++)s+=c(2.6,2.5,11,4,[45,90,55],i*5);break;}
+ return s}
+function crane(ox,oy){const[x0,y0]=iso(ox+2.9,oy+.2,0),[x1,y1]=iso(ox+2.9,oy+.2,190);return `<g><line x1="${x0}" y1="${y0}" x2="${x1}" y2="${y1}" stroke="#f2b705" stroke-width="5"/><g><line x1="${x1-70}" y1="${y1}" x2="${x1+30}" y2="${y1}" stroke="#f2b705" stroke-width="4"/><line x1="${x1-50}" y1="${y1}" x2="${x1-50}" y2="${y1+60}" stroke="#333" stroke-width="1.5"/><rect x="${x1-56}" y="${y1+60}" width="12" height="9" fill="#555"/><animateTransform attributeName="transform" type="rotate" values="-6 ${x1} ${y1};8 ${x1} ${y1};-6 ${x1} ${y1}" dur="7s" repeatCount="indefinite"/></g></g>`}
+const plot=i=>[1+(i%4)*4.5,1+Math.floor(i/4)*4.5];
+const quad=(x1,y1,x2,y2,f)=>`<polygon points="${P([iso(x1,y1),iso(x2,y1),iso(x2,y2),iso(x1,y2)])}" fill="${f}"/>`;
+let justBuilt=-1;
+function drawMap(){
+ let s=`<defs><linearGradient id="cyl"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".3"/></linearGradient></defs>`;
+ s+=quad(-1,-1,19,14.5,"#e8d6aa")+quad(-.6,-.6,18.6,14.1,"#ead9b0");
+ [4.3,8.8].forEach(y=>s+=quad(-1,y,19,y+.9,"#3b3f47"));[4.3,8.8,13.3].forEach(x=>s+=quad(x,-1,x+.9,14.5,"#3b3f47"));
+ [4.75,9.25].forEach(y=>{const a=iso(-1,y),b=iso(19,y);s+=`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="#f4f1ea" stroke-width="1.5" stroke-dasharray="10 12"/>`});
+ const trucks=[[4.75,9,"#ff6b1a"],[9.25,13,"#2f80ed"]];
+ trucks.forEach(([y,d,col])=>{const a=iso(-1,y),b=iso(19,y);s+=`<g><rect x="-9" y="-12" width="18" height="10" rx="2" fill="${col}"/><rect x="5" y="-10" width="7" height="8" rx="2" fill="#2a2f38"/><animateMotion dur="${d}s" repeatCount="indefinite" path="M${a[0]},${a[1]}L${b[0]},${b[1]}"/></g>`});
+ [[-.5,13.6],[18.2,.3],[18.2,13.6],[-.4,.2],[9.2,13.7],[13.8,-.4]].forEach(([x,y])=>{const[cx,cy]=iso(x,y);s+=`<ellipse cx="${cx}" cy="${cy}" rx="9" ry="4" fill="#0002"/><rect x="${cx-1.5}" y="${cy-14}" width="3" height="14" fill="#7a5a3a"/><circle cx="${cx}" cy="${cy-20}" r="10" fill="#4f9a55"/>`});
+ const order=ZONES.map((z,i)=>i).sort((a,b)=>(a%4+Math.floor(a/4))-(b%4+Math.floor(b/4))||a-b);
+ let labels="";
+ order.forEach(i=>{const z=ZONES[i],[ox,oy]=plot(i),p=prog(z),un=unlocked(i);
+  let g=quad(ox-.15,oy-.15,ox+3.15,oy+3.15,i===S.sel?"#ffb47a":"#cfc5b0")+quad(ox,oy,ox+3,oy+3,p===3?"#bdb4a2":"#d8cfbb");
+  if(p===0&&un){const[cx,cy]=iso(ox+1.5,oy+1.5);g+=`<ellipse cx="${cx}" cy="${cy}" rx="60" ry="30" fill="none" stroke="#ff6b1a" stroke-width="3"><animate attributeName="rx" values="30;70;30" dur="2.4s" repeatCount="indefinite"/><animate attributeName="ry" values="15;35;15" dur="2.4s" repeatCount="indefinite"/><animate attributeName="opacity" values="1;0;1" dur="2.4s" repeatCount="indefinite"/></ellipse>`}
+  G=p===0;F=p===0?1:[0,.38,.7,1][p];
+  const body=art(z,ox,oy);G=false;F=1;
+  g+=`<g class="${i===justBuilt?"rise":""}">${body}</g>`;
+  if(p>0&&p<3)g+=crane(ox,oy);
+  const[lx,ly]=iso(ox+3.05,oy+3.05,-16),w=z.name.length*7.6+30;
+  labels+=`<g class="zone" data-i="${i}" transform="translate(${lx} ${ly})"><rect x="${-w/2}" y="-14" width="${w}" height="26" rx="13" fill="${un?(p===3?"#15171c":"#ff6b1a"):"#5b606c"}" stroke="#fff" stroke-width="${i===S.sel?2.5:0}"/><text class="tag" text-anchor="middle" y="4" fill="${un&&p<3?"#1a0d04":"#fff"}">${un?"":"🔒 "}${esc(z.name)}${p===3?" ✓":""}</text></g>`;
+  s+=`<g class="zone" tabindex="0" role="button" aria-label="${esc(z.name)}" data-i="${i}">${g}</g>`});
+ const m=$("map");m.setAttribute("viewBox","-430 -240 990 770");m.innerHTML=s+labels;
+ m.querySelectorAll(".zone").forEach(el=>{const go=()=>{S.sel=+el.dataset.i;sfx.tap();save();drawMap();side()};el.onclick=go;el.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();go()}}});
+ justBuilt=-1}
+
+/* ---------- HUD & SIDE PANEL ---------- */
+function hud(){const{r,n,t}=rank(),pc=n?Math.round((t-r[0])/(n[0]-r[0])*100):100;
+ $("hud").innerHTML=`<div class="chip">Rank <strong>${r[1]}</strong><span class="rankbar"><i style="width:${pc}%"></i></span></div><div class="chip">★ <strong>${t}</strong>/108</div><div class="chip">Built <strong>${built()}</strong>/12</div><button class="ghost" id="hHow">How it works</button><button class="ghost" id="hGl">Glossary</button><button class="ghost" id="hSet">Settings</button>${built()===12?'<button class="pri" id="hCert">Certificate</button>':""}`;
+ $("hHow").onclick=intro;$("hGl").onclick=gloss;$("hSet").onclick=settings;if($("hCert"))$("hCert").onclick=cert}
+function side(){const i=S.sel,z=ZONES[i],un=unlocked(i),p=prog(z);
+ const el=$("side");el.style.setProperty("--zc",`hsl(${z.hue} 85% 58%)`);
+ el.innerHTML=`<div class="kick">Zone ${i+1} of 12 · ${p===3?"Built":p?"Under construction":"Not started"}</div><h2 style="font-size:32px;margin:4px 0">${esc(z.name)}</h2><div class="where">${esc(z.where)}</div>
+ <ol class="flow">${z.brief.map((b,k)=>`<li class="${k<Math.ceil(z.brief.length*p/3)?"on":""}">${esc(b)}</li>`).join("")}</ol>
+ ${un?`<div class="mis">${["seq","gate","hunt"].map(m=>`<button data-m="${m}"><span><b>${MT[m][0]}</b><small>${esc(z[m].t)}</small></span><span class="stars">${starStr(st(z,m))}</span></button>`).join("")}</div>
+ <p class="kick" style="margin-top:14px">Win all three missions to finish building this zone. Each one adds a floor.</p>`
+ :`<div class="locked">Finish <b>${esc(ZONES[i-1].name)}</b> to unlock this zone. Presenting? Turn on <b>Unlock all zones</b> in Settings.</div>`}
+ <p class="foot">Training simulation built from the Zerro Workbench screens. Records shown are fictional.</p>`;
+ el.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>play(i,b.dataset.m))}
+function refresh(){hud();drawMap();side();save()}
+
+/* ---------- MODAL ---------- */
+function open(html,hue){const b=$("box");b.style.setProperty("--zc",hue!=null?`hsl(${hue} 85% 58%)`:"var(--acc)");b.innerHTML=html;$("modal").classList.add("show");b.scrollTop=0;setTimeout(()=>b.querySelector("button")?.focus(),50)}
+function close(){$("modal").classList.remove("show");keyH=null;clearTimeout(timer)}
+let keyH=null,timer;
+addEventListener("keydown",e=>{if(!$("modal").classList.contains("show"))return;if(e.key==="Escape")close();else keyH?.(e)});
+
+function intro(){S.seen=true;save();
+ open(`<div class="kick">Welcome, ${esc(S.name||"engineer")}</div><h2>Build the plant. Master every workflow.</h2>
+ <p>Your site is empty. Twelve zones wait to be built, one for every workspace in Zerro: planning, civil, structural steel, equipment, piping, electrical, instrumentation, painting, insulation, quality, commissioning and billing.</p>
+ <h3 style="font-size:22px;margin-top:18px">Every discipline follows the same golden path</h3>
+ <div class="golden">${GOLDEN.map((g,k)=>`<span style="animation-delay:${k*.08}s">${esc(g)}</span>`).join("")}</div>
+ <p>Each zone has three missions:</p>
+ <div class="gloss"><div><b>Sequence</b><br>Put the real workflow steps in order.</div><div><b>Gatekeeper</b><br>Records roll in on the belt. Pass the good ones, hold the bad ones. Use ← and → keys.</div><div><b>Spot the error</b><br>A report has mistakes. Find them before you run out of lives.</div></div>
+ <p style="margin-top:14px">Every win adds a floor to the building. Collect stars, climb from Trainee to Project Director, and bring the plant online.</p>
+ <div class="row" style="margin-top:18px"><input id="nm" placeholder="Your name" value="${esc(S.name)}" aria-label="Your name"><span class="sp"></span><button class="pri" id="go">Start building</button></div>`);
+ $("go").onclick=()=>{S.name=$("nm").value.trim();sfx.good();close();refresh()}}
+function gloss(){open(`<h2>Glossary</h2><p class="kick">The words you will meet on site and in Zerro.</p><div class="gloss">${GLOSS.map(g=>`<div><b>${esc(g[0])}</b><br>${esc(g[1])}</div>`).join("")}</div><div class="row" style="margin-top:18px"><span class="sp"></span><button class="pri" id="x">Close</button></div>`);$("x").onclick=close}
+function settings(){open(`<h2>Settings</h2>
+ <div class="mis" style="margin-top:16px"><button id="s1"><span><b>Unlock all zones</b><small>For demos: play any discipline in any order</small></span><span>${S.open?"On":"Off"}</span></button>
+ <button id="s2"><span><b>Sound</b><small>Game sounds</small></span><span>${S.sound?"On":"Off"}</span></button>
+ <button id="s3"><span><b>Start over</b><small>Clears stars and buildings in this browser</small></span><span>Reset</span></button></div>
+ <div class="row" style="margin-top:18px"><span class="sp"></span><button class="pri" id="x">Done</button></div>`);
+ $("s1").onclick=()=>{S.open=!S.open;refresh();settings()};$("s2").onclick=()=>{S.sound=!S.sound;save();settings()};
+ $("s3").onclick=()=>{$("s3").outerHTML=`<button id="s4" style="background:var(--bad);color:#2a0307"><span><b>Confirm: clear everything</b></span><span>Yes</span></button>`;$("s4").onclick=()=>{S.stars={};S.sel=0;refresh();close()}};$("x").onclick=close}
+
+/* ---------- MISSIONS ---------- */
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const head=(z,m)=>`<div class="row"><div><div class="kick">${esc(z.name)} · ${MT[m][0]}</div><h2>${esc(z[m].t)}</h2></div><span class="sp"></span><button class="ghost" id="q">Quit</button></div>`;
+function play(i,m){sfx.tap();({seq,gate,hunt})[m](i);$("q").onclick=close}
+function finish(i,m,stars,detail){const z=ZONES[i],before=prog(z);
+ S.stars[z.id]=S.stars[z.id]||{};if(stars>(S.stars[z.id][m]||0))S.stars[z.id][m]=stars;
+ const after=prog(z);if(after>before)justBuilt=i;
+ stars?sfx.good():sfx.bad();
+ open(`<div class="result"><div class="kick">${esc(z.name)} · ${MT[m][0]}</div><h2>${stars===3?"Perfect!":stars?"Mission complete":"Not quite"}</h2><div class="stars">${starStr(stars)}</div></div>${detail}
+ <div class="row" style="margin-top:18px"><button class="ghost" id="again">Play again</button><span class="sp"></span><button class="pri" id="ok">${stars?"Back to site":"Close"}</button></div>`,z.hue);
+ $("again").onclick=()=>play(i,m);$("ok").onclick=()=>{close();if(after>before){sfx.build();boom();toast(after===3?`${z.name} built!`:`Floor ${after} of 3 added`);if(after===3&&built()===12)setTimeout(cert,1800)}};
+ refresh()}
+
+function seq(i){const z=ZONES[i],steps=z.seq.steps;let pool=shuffle(steps.map((s,k)=>k));while(steps.length>2&&pool.every((v,k)=>v===k))pool=shuffle(pool);let pick=[];
+ const draw=()=>{open(`${head(z,"seq")}<p class="kick">Tap the steps in the order they happen. Tap a placed step to take it back.</p>
+ <div class="slots">${steps.map((s,k)=>pick[k]!=null?`<div class="slot f" data-k="${k}" tabindex="0">${esc(steps[pick[k]])}</div>`:`<div class="slot"></div>`).join("")}</div>
+ <div class="tray">${pool.filter(k=>!pick.includes(k)).map(k=>`<div class="card" tabindex="0" data-c="${k}">${esc(steps[k])}</div>`).join("")}</div>
+ <div class="row" style="margin-top:18px"><span class="sp"></span><button class="pri" id="chk" ${pick.length<steps.length?"disabled style='opacity:.4'":""}>Check order</button></div>`,z.hue);
+  $("q").onclick=close;
+  $("box").querySelectorAll("[data-c]").forEach(c=>{const f=()=>{pick.push(+c.dataset.c);sfx.tap();draw()};c.onclick=f;c.onkeydown=e=>e.key==="Enter"&&f()});
+  $("box").querySelectorAll("[data-k]").forEach(c=>{const f=()=>{pick.splice(+c.dataset.k,1);draw()};c.onclick=f;c.onkeydown=e=>e.key==="Enter"&&f()});
+  if(pick.length===steps.length)$("chk").onclick=()=>{const ok=pick.filter((v,k)=>v===k).length,n=steps.length;
+   const stars=ok===n?3:ok>=n-2?2:ok>=Math.ceil(n/2)?1:0;
+   finish(i,"seq",stars,`<p style="text-align:center">${ok} of ${n} steps in the right place.</p><div class="slots">${steps.map((s,k)=>`<div class="slot ${pick[k]===k?"good":"bad"}">${esc(s)}${pick[k]===k?"":` <span class="kick">· you had: ${esc(steps[pick[k]])}</span>`}</div>`).join("")}</div>`)}};
+ draw()}
+
+function gate(i){const z=ZONES[i],items=shuffle(z.gate.items);let k=0,ok=0,streak=0,pts=0,start,log=[];
+ const ask=()=>{const it=items[k];start=Date.now();
+  open(`${head(z,"gate")}<div class="row kick"><span>Item ${k+1} of ${items.length}</span><span class="sp"></span><span>Streak ×${streak}</span><span>Score ${pts}</span></div>
+  <div class="belt"><div class="item"><small>${esc(z.area)} · incoming record</small>${esc(it[0])}</div><div class="timer"><i id="tm" style="width:100%"></i></div></div>
+  <div class="row"><button class="big hold" id="h">← Hold</button><button class="big pass" id="p">Pass →</button></div><div id="fbk"></div>`,z.hue);
+  $("q").onclick=close;requestAnimationFrame(()=>{const t=$("tm");if(t){t.style.transitionDuration="12s";t.style.width="0%"}});
+  timer=setTimeout(()=>ans(-1),12000);$("h").onclick=()=>ans(0);$("p").onclick=()=>ans(1);
+  keyH=e=>{if(e.key==="ArrowLeft")ans(0);if(e.key==="ArrowRight")ans(1)}};
+ const ans=v=>{clearTimeout(timer);const it=items[k],right=v===it[1];keyH=null;
+  if(right){ok++;streak++;pts+=100+Math.max(0,Math.round(100-(Date.now()-start)/120))*streak;sfx.good()}else{streak=0;sfx.bad()}
+  log.push([it,right]);$("h").disabled=$("p").disabled=true;$("tm").style.transitionDuration="0s";
+  $("fbk").innerHTML=`<div class="fb ${right?"":"no"}"><b>${v<0?"Too slow!":right?"Correct!":"Wrong call."}</b> The right call is <b>${it[1]?"Pass":"Hold"}</b>. ${esc(it[2])}</div><div class="row" style="margin-top:12px"><span class="sp"></span><button class="pri" id="nx">${k+1<items.length?"Next item":"See result"} ⏎</button></div>`;
+  const nx=()=>{k++;k<items.length?ask():finish(i,"gate",ok===items.length?3:ok>=items.length-1?2:ok>=items.length-2?1:0,`<p style="text-align:center">${ok} of ${items.length} right · ${pts} points</p><div class="slots">${log.map(([it,r])=>`<div class="slot ${r?"good":"bad"}">${it[1]?"Pass":"Hold"}: ${esc(it[0])}</div>`).join("")}</div>`)};
+  $("nx").onclick=nx;$("nx").focus();keyH=e=>{if(e.key==="Enter"){e.preventDefault();nx()}}};
+ ask()}
+
+function hunt(i){const z=ZONES[i],f=z.hunt.f,bad=f.filter(x=>x[2]).length;let lives=3,found=new Set(),okc=new Set();
+ const draw=()=>{open(`${head(z,"hunt")}<div class="row"><p class="kick" style="margin:0">Find the ${bad} problems in this ${esc(z.area)} record. Wrong taps cost a life.</p><span class="sp"></span><span class="lives">${"♥".repeat(lives)}<span style="color:#4a4f5c">${"♥".repeat(3-lives)}</span></span></div>
+ <div class="doc"><h3>${esc(z.hunt.t)}</h3><div class="dg">${f.map((x,k)=>`<div class="fld ${found.has(k)?"found":okc.has(k)?"okc":""}" tabindex="0" data-f="${k}"><span>${esc(x[0])}</span><b>${esc(x[1])}</b>${found.has(k)?`<div class="why">${esc(x[2])}</div>`:""}</div>`).join("")}</div></div>
+ <p class="kick">Found ${found.size} of ${bad}</p>`,z.hue);$("q").onclick=close;
+ $("box").querySelectorAll("[data-f]").forEach(el=>{const t=()=>{const k=+el.dataset.f;if(found.has(k)||okc.has(k))return;
+  if(f[k][2]){found.add(k);sfx.good()}else{okc.add(k);lives--;sfx.bad()}
+  if(found.size===bad)return setTimeout(()=>finish(i,"hunt",lives,rev()),500);if(lives===0)return setTimeout(()=>finish(i,"hunt",0,rev()),500);draw()};el.onclick=t;el.onkeydown=e=>e.key==="Enter"&&t()})};
+ const rev=()=>`<div class="doc"><h3>${esc(z.hunt.t)}: the problems</h3>${f.filter(x=>x[2]).map(x=>`<p style="margin:6px 0"><b>${esc(x[0])}: ${esc(x[1])}</b><br>${esc(x[2])}</p>`).join("")}</div>`;
+ draw()}
+
+function cert(){const{r,t}=rank();open(`<div class="cert"><div class="kick">Zerro Plant Builder</div><h2>Plant online</h2><p style="font-size:20px">This certifies that</p><h2 style="color:var(--ink)">${esc(S.name||"Our engineer")}</h2><p>built all 12 zones and mastered every Zerro workflow,<br>from planning to billing, earning <b>${t} of 108 stars</b>.</p><p class="disp" style="font-size:26px;color:var(--gold)">${r[1]}</p></div><div class="row" style="margin-top:18px"><span class="sp"></span><button class="pri" id="x">Close</button></div>`);$("x").onclick=close;boom();sfx.build()}
+
+/* ---------- EFFECTS ---------- */
+function toast(t){const d=document.createElement("div");d.className="toast";d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),3100)}
+const cv=$("fx"),cx2=cv.getContext("2d");let parts=[];
+function boom(){if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;cv.width=innerWidth;cv.height=innerHeight;const cols=["#ff6b1a","#ffc83d","#22c3e6","#ffffff","#ff4d5e"];
+ for(let n=0;n<160;n++)parts.push({x:innerWidth/2,y:innerHeight/2,vx:(Math.random()-.5)*16,vy:Math.random()*-16-4,s:Math.random()*8+4,c:cols[n%5],r:Math.random()*6,life:120});
+ if(parts.length===160)requestAnimationFrame(tick)}
+function tick(){cx2.clearRect(0,0,cv.width,cv.height);parts.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=.45;p.r+=.1;p.life--;cx2.save();cx2.translate(p.x,p.y);cx2.rotate(p.r);cx2.fillStyle=p.c;cx2.fillRect(-p.s/2,-p.s/4,p.s,p.s/2);cx2.restore()});parts=parts.filter(p=>p.life>0&&p.y<cv.height+20);if(parts.length)requestAnimationFrame(tick);else cx2.clearRect(0,0,cv.width,cv.height)}
+[[8,60,140,38],[30,140,90,52],[55,40,170,46],[75,110,120,60]].forEach(([top,w,h,d],k)=>{const c=document.createElement("div");c.className="cloud";Object.assign(c.style,{top:top+"px",width:w+"px",height:w/3+"px",animationDuration:d+"s",animationDelay:-k*13+"s"});$("world").prepend(c)});
+$("modal").addEventListener("click",e=>{if(e.target.id==="modal")close()});
+
+/* ---------- BOOT ---------- */
+const boot=d=>{if(d&&d.stars)Object.assign(S,d);refresh();if(!S.seen)intro()};
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data);
+}
+</script>
+</body>
+</html>
