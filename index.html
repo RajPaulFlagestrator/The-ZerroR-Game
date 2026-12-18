@@ -2,7 +2,10 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#15171c">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Zerro Plant Builder</title>
 <meta name="claude:search" content="A building game for learning the Zerro Workbench quality workflows. You build an isometric industrial plant zone by zone (planning, civil, structural steel, equipment, piping, electrical, instrumentation, painting, insulation, quality management, commissioning, billing) by winning ordering, inspection and spot-the-error missions. Like a city builder crossed with a training simulator, with stars, ranks and a final certificate.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -11,14 +14,17 @@
 :root{color-scheme:dark;--ui:#15171c;--ui2:#20232b;--line:#343844;--ink:#f4f1ea;--dim:#aab0bd;--acc:#ff6b1a;--ok:#22c3e6;--bad:#ff4d5e;--gold:#ffc83d}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
-body{margin:0;background:#8fd3f4;color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow:hidden}
+body{margin:0;background:#15171c;color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
 h1,h2,h3,.disp{font-family:"Chakra Petch",Inter,sans-serif;line-height:1.05;margin:0}
-button{font:inherit;color:inherit;cursor:pointer;border:0;border-radius:10px;min-height:44px;padding:0 18px;background:var(--ui2)}
+button{font:inherit;color:inherit;cursor:pointer;border:0;border-radius:10px;min-height:44px;padding:0 18px;background:var(--ui2);touch-action:manipulation}
+button:disabled{opacity:.35;cursor:default}
 button:focus-visible,.card:focus-visible,.fld:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .pri{background:var(--acc);color:#1a0d04;font-weight:700}
 .ghost{background:transparent;border:1px solid var(--line)}
-#app{display:grid;grid-template-rows:auto minmax(0,1fr);height:100%}
-header{display:flex;align-items:center;gap:14px;padding:8px 16px;background:var(--ui);border-bottom:2px solid var(--acc);flex-wrap:wrap}
+#app{display:grid;grid-template-rows:auto minmax(0,1fr);height:100%;height:100dvh}
+header{display:flex;align-items:center;gap:14px;padding:8px max(16px,env(safe-area-inset-right)) 8px max(16px,env(safe-area-inset-left));padding-top:max(8px,env(safe-area-inset-top));background:var(--ui);border-bottom:2px solid var(--acc);flex-wrap:wrap}
+#nav{display:flex;gap:10px;flex-wrap:wrap}
+.mob{display:none}
 .logo{font-family:"Chakra Petch";font-weight:700;font-size:20px;letter-spacing:.5px}
 .logo b{color:var(--acc)}
 .hud{display:flex;gap:10px;align-items:center;margin-left:auto;flex-wrap:wrap}
@@ -27,14 +33,27 @@ header{display:flex;align-items:center;gap:14px;padding:8px 16px;background:var(
 .rankbar{width:90px;height:6px;background:#0008;border-radius:4px;overflow:hidden}.rankbar i{display:block;height:100%;background:var(--gold)}
 main{display:grid;grid-template-columns:minmax(0,1fr) 380px;min-height:0}
 #world{position:relative;overflow:hidden;background:linear-gradient(#7cc8ef 0%,#bfe6f5 45%,#ffe6b5 100%)}
-#map{width:100%;height:100%;display:block}
+#map{width:100%;height:100%;display:block;touch-action:none;-webkit-user-select:none;user-select:none;cursor:grab}
+#map.drag{cursor:grabbing}
+.zc{position:absolute;right:12px;bottom:12px;display:flex;flex-direction:column;gap:6px;z-index:2}
+.zc button{width:44px;height:44px;padding:0;background:#15171cd9;border:1px solid #ffffff30;font:700 22px/1 system-ui,sans-serif;box-shadow:0 4px 12px #0004}
+.strip{display:none;position:relative;gap:8px;overflow-x:auto;margin:-2px -14px 14px;padding:2px 14px 6px;scroll-snap-type:x proximity;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.strip::-webkit-scrollbar{display:none}
+.strip button{flex:none;scroll-snap-align:center;padding:7px 12px;border:1px solid var(--line);font:600 14px/1.1 "Chakra Petch",sans-serif;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:5px;white-space:nowrap}
+.strip button.on{border-color:var(--c);box-shadow:inset 0 -3px 0 var(--c)}
+.strip button.lk{color:var(--dim)}
+.dots{display:flex;gap:3px}.dots i{width:14px;height:4px;border-radius:2px;background:#4a4f5c}.dots i.f{background:var(--gold)}
+.zhead{display:flex;align-items:center;gap:10px}
+.zhead button{width:44px;padding:0;font-size:26px;line-height:1;flex:none}
+.zname{font-size:32px;margin:4px 0}
+.hint-touch{display:none}
 .cloud{position:absolute;background:#fff;border-radius:50px;opacity:.75;filter:blur(1px);animation:drift linear infinite}
 .cloud::before,.cloud::after{content:"";position:absolute;background:#fff;border-radius:50%}
 .cloud::before{width:55%;height:160%;left:15%;top:-70%}.cloud::after{width:40%;height:130%;left:48%;top:-45%}
 @keyframes drift{from{transform:translateX(-30vw)}to{transform:translateX(110vw)}}
 #side{background:var(--ui);border-left:1px solid var(--line);overflow:auto;padding:18px}
 .zone g{cursor:pointer}
-.zone:hover{filter:brightness(1.08)}
+@media(hover:hover){.zone:hover{filter:brightness(1.08)}}
 .gh{fill:rgba(95,225,255,.08);stroke:#5fe1ff;stroke-width:1;stroke-dasharray:3 3}
 .rise{animation:rise 1.6s cubic-bezier(.2,1.4,.4,1);transform-box:fill-box;transform-origin:50% 100%}
 @keyframes rise{from{transform:scaleY(0)}to{transform:scaleY(1)}}
@@ -50,7 +69,8 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 380px;min-height:0}
 .flow li.on::before{box-shadow:0 0 0 6px color-mix(in srgb,var(--zc) 35%,transparent)}
 .mis{display:grid;gap:10px}
 .mis button{display:flex;justify-content:space-between;align-items:center;text-align:left;padding:10px 14px;background:var(--ui2);border:1px solid var(--line)}
-.mis button:hover{border-color:var(--zc,var(--acc))}
+@media(hover:hover){.mis button:hover{border-color:var(--zc,var(--acc))}}
+.mis button:active{transform:scale(.98)}
 .mis small{display:block;color:var(--dim);font-size:13px}
 .stars{color:var(--gold);letter-spacing:2px;font-size:18px;white-space:nowrap}
 .stars i{color:#4a4f5c;font-style:normal}
@@ -67,12 +87,13 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 380px;min-height:0}
 .slot.f{border-style:solid;border-color:var(--zc);background:color-mix(in srgb,var(--zc) 12%,transparent);cursor:pointer}
 .slot.good{border-color:var(--ok);background:#22c3e622}.slot.bad{border-color:var(--bad);background:#ff4d5e22}
 .tray{display:flex;flex-wrap:wrap;gap:8px}
-.card{background:var(--ui2);border:1px solid var(--line);border-radius:12px;padding:10px 14px;cursor:pointer;font-weight:500;animation:pop .3s}
-.card:hover{border-color:var(--zc);transform:translateY(-2px)}
+.card{background:var(--ui2);border:1px solid var(--line);border-radius:12px;padding:10px 14px;min-height:44px;cursor:pointer;font-weight:500;animation:pop .3s;touch-action:manipulation}
+@media(hover:hover){.card:hover{border-color:var(--zc);transform:translateY(-2px)}}
+.card:active{border-color:var(--zc)}
 @keyframes pop{from{transform:scale(.8);opacity:0}}
 .belt{position:relative;margin:18px 0;padding:26px;border-radius:16px;background:repeating-linear-gradient(90deg,#262a33 0 28px,#1d2027 28px 56px);animation:belt 1s linear infinite;overflow:hidden}
 @keyframes belt{to{background-position:56px 0}}
-.item{background:#f4f1ea;color:#16181d;border-radius:12px;padding:20px 22px;font:600 clamp(18px,2.6vw,24px)/1.25 "Chakra Petch";box-shadow:0 10px 0 #0006;animation:slide .45s cubic-bezier(.2,1.3,.4,1)}
+.item{touch-action:pan-y;-webkit-user-select:none;user-select:none;cursor:grab;background:#f4f1ea;color:#16181d;border-radius:12px;padding:20px 22px;font:600 clamp(18px,2.6vw,24px)/1.25 "Chakra Petch";box-shadow:0 10px 0 #0006;animation:slide .45s cubic-bezier(.2,1.3,.4,1)}
 @keyframes slide{from{transform:translateX(-120%) rotate(-4deg)}}
 .item small{display:block;font:500 13px Inter;color:#59606e;margin-bottom:6px}
 .timer{height:8px;background:#0006;border-radius:6px;overflow:hidden;margin-top:12px}.timer i{display:block;height:100%;background:var(--gold);transition:width linear}
@@ -82,9 +103,9 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 380px;min-height:0}
 .fb.no{border-left-color:var(--bad)}
 .doc{background:#f7f5ef;color:#1b1e24;border-radius:14px;padding:18px;margin:16px 0;box-shadow:0 12px 30px #0006}
 .doc h3{font-size:20px;margin-bottom:12px;color:#1b1e24}
-.dg{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
-.fld{border:2px solid #d9d4c6;border-radius:10px;padding:8px 12px;cursor:pointer;background:#fff;transition:transform .15s}
-.fld:hover{border-color:#ff6b1a;transform:translateY(-2px)}
+.dg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px}
+.fld{border:2px solid #d9d4c6;border-radius:10px;padding:8px 12px;cursor:pointer;background:#fff;transition:transform .15s;touch-action:manipulation}
+@media(hover:hover){.fld:hover{border-color:#ff6b1a;transform:translateY(-2px)}}
 .fld span{display:block;font-size:13px;color:#6b7280}.fld b{font-weight:600}
 .fld.found{border-color:var(--bad);background:#ffe3e6}.fld.okc{border-color:#22c3e6;background:#e3f8fd;animation:shake .3s}
 @keyframes shake{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
@@ -95,16 +116,70 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 380px;min-height:0}
 .golden span:not(:last-child)::after{content:"›";position:absolute;right:-9px;top:6px;color:var(--acc);font-weight:700}
 .result{text-align:center;padding:10px 0}
 .result .stars{font-size:54px}
-.toast{position:fixed;left:50%;top:76px;transform:translateX(-50%);background:var(--acc);color:#1a0d04;font:700 20px "Chakra Petch";padding:12px 24px;border-radius:14px;z-index:9;animation:toast 3s forwards;pointer-events:none}
+.toast{position:fixed;left:50%;top:calc(76px + env(safe-area-inset-top));max-width:92vw;text-align:center;transform:translateX(-50%);background:var(--acc);color:#1a0d04;font:700 20px "Chakra Petch";padding:12px 24px;border-radius:14px;z-index:9;animation:toast 3s forwards;pointer-events:none}
 @keyframes toast{0%{opacity:0;transform:translate(-50%,-20px)}10%,80%{opacity:1;transform:translate(-50%,0)}100%{opacity:0}}
 #fx{position:fixed;inset:0;pointer-events:none;z-index:8}
-.gloss{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;margin-top:14px}
+.gloss{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:10px;margin-top:14px}
 .gloss div{background:var(--ui2);border-radius:10px;padding:10px 12px;font-size:14px}.gloss b{color:var(--gold);font-family:"Chakra Petch";font-size:16px}
 .cert{text-align:center;border:3px double var(--gold);border-radius:16px;padding:28px;background:radial-gradient(circle at 50% 0,#3a2a0a,#15171c 70%)}
 .cert h2{color:var(--gold)}
 input{font:inherit;font-size:16px;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--ui2);color:var(--ink)}
 .foot{font-size:13px;color:var(--dim);margin-top:18px}
-@media(max-width:900px){body{overflow:auto}#app{height:auto}main{grid-template-columns:1fr}#world{height:62vh}#side{border-left:0;border-top:1px solid var(--line)}}
+#side{padding-bottom:calc(18px + env(safe-area-inset-bottom))}
+@media(pointer:coarse){.hint-touch{display:block}.hint-keys{display:none}}
+/* tablets */
+@media(max-width:1100px){main{grid-template-columns:minmax(0,1fr) 330px}}
+/* phones and small tablets: compact header with a menu */
+@media(max-width:900px),(max-height:500px) and (orientation:landscape){
+ .desk{display:none!important}.mob{display:inline-flex;align-items:center;gap:6px}
+ .logo{font-size:18px}
+ .chip{padding:5px 9px;font-size:13px;gap:6px}.chip strong{font-size:15px}.rankbar{width:40px}.lbl{display:none}
+}
+/* portrait phones: map on top, zone panel below, page scrolls */
+@media(max-width:900px){
+ body{overflow:auto;overflow-x:hidden}#app{display:block;height:auto;min-height:100dvh}
+ header{position:sticky;top:0;z-index:4;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 10px;padding-left:max(12px,env(safe-area-inset-left));padding-right:max(12px,env(safe-area-inset-right))}
+ #nav{grid-column:2;grid-row:1}
+ .hud{grid-column:1/-1;grid-row:2;margin:0;display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:6px}
+ .chip{justify-content:center;white-space:nowrap}
+ main{display:block}
+ #world{height:min(54svh,560px);min-height:260px}
+ #side{border-left:0;border-top:1px solid var(--line);padding:14px max(14px,env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));overflow:visible}
+ .strip{display:flex}
+ .zname{font-size:26px}
+ .flow li{font-size:14px;padding:5px 0 5px 30px}.flow li::before{top:11px}.flow li:not(:last-child)::after{top:25px;bottom:-7px}
+}
+@media(max-width:400px){.rankbar{display:none}.logo{font-size:16px}}
+/* phones held sideways: map left, panel right, nothing scrolls but the panel */
+@media(max-height:500px) and (orientation:landscape){
+ body{overflow:hidden}#app{display:grid;height:100dvh;min-height:0}
+ header{position:static;display:flex;flex-wrap:nowrap;padding-top:6px;padding-bottom:6px}
+ .hud{display:flex;margin-left:auto;flex-wrap:nowrap}
+ main{display:grid;grid-template-columns:minmax(0,1fr) min(340px,42vw)}
+ #world{height:auto;min-height:0}
+ #side{border-top:0;border-left:1px solid var(--line);overflow:auto;padding:12px max(12px,env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) 12px}
+ .strip{display:none}
+ .zname{font-size:24px}
+ .zc{left:max(12px,env(safe-area-inset-left));right:auto}
+}
+/* missions go full screen on phones */
+@media(max-width:600px),(max-height:500px) and (orientation:landscape){
+ #modal{padding:0;backdrop-filter:none}
+ .box{width:100%;height:100%;max-height:none;border-radius:0;box-shadow:none;overscroll-behavior:contain;padding:calc(14px + env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) calc(20px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+ .box h2{font-size:24px}
+ .box>.row:first-child{flex-wrap:nowrap;align-items:flex-start}.box>.row:first-child>div{flex:1}.box>.row:first-child>.sp{display:none}
+ .dg{grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));gap:8px}.fld{padding:7px 10px}.fld b{font-size:15px}
+ .result .stars{font-size:44px}
+ .slots{margin:12px 0}.slot{min-height:46px;padding:6px 10px;gap:10px;font-size:15px}
+ .belt{padding:14px;margin:12px 0}
+ .item{padding:16px}
+ .big{min-height:60px;font-size:18px}
+ .doc{padding:14px;margin:12px 0}.doc h3{font-size:18px}
+ .cert{padding:22px 14px}
+ .golden span{padding:6px 10px;font-size:14px}
+ .toast{font-size:16px;padding:10px 18px}
+ .lives{font-size:20px}
+}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -113,9 +188,11 @@ input{font:inherit;font-size:16px;min-height:44px;padding:0 12px;border-radius:1
 <header>
   <div class="logo">ZERRO <b>PLANT BUILDER</b></div>
   <div class="hud" id="hud"></div>
+  <nav id="nav"></nav>
 </header>
 <main>
-  <div id="world"><svg id="map" role="img" aria-label="Isometric plant site with twelve discipline zones"></svg></div>
+  <div id="world"><svg id="map" role="img" aria-label="Isometric plant site with twelve discipline zones. Drag to move, pinch or scroll to zoom."></svg>
+    <div class="zc"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="zfit" aria-label="Show the whole site">⤢</button></div></div>
   <aside id="side"></aside>
 </main>
 </div>
@@ -269,23 +346,61 @@ function drawMap(){
   const[lx,ly]=iso(ox+3.05,oy+3.05,-16),w=z.name.length*7.6+30;
   labels+=`<g class="zone" data-i="${i}" transform="translate(${lx} ${ly})"><rect x="${-w/2}" y="-14" width="${w}" height="26" rx="13" fill="${un?(p===3?"#15171c":"#ff6b1a"):"#5b606c"}" stroke="#fff" stroke-width="${i===S.sel?2.5:0}"/><text class="tag" text-anchor="middle" y="4" fill="${un&&p<3?"#1a0d04":"#fff"}">${un?"":"🔒 "}${esc(z.name)}${p===3?" ✓":""}</text></g>`;
   s+=`<g class="zone" tabindex="0" role="button" aria-label="${esc(z.name)}" data-i="${i}">${g}</g>`});
- const m=$("map");m.setAttribute("viewBox","-430 -240 990 770");m.innerHTML=s+labels;
- m.querySelectorAll(".zone").forEach(el=>{const go=()=>{S.sel=+el.dataset.i;sfx.tap();save();drawMap();side()};el.onclick=go;el.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();go()}}});
+ const m=$("map");applyVB();m.innerHTML=s+labels;
+ m.querySelectorAll(".zone").forEach(el=>{const go=()=>select(+el.dataset.i,narrow());el.onclick=go;el.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();go()}}});
  justBuilt=-1}
+function select(k,focus){S.sel=k;sfx.tap();save();drawMap();side();if(focus)focusZone(k)}
+
+/* ---------- PAN & ZOOM (drag, pinch, wheel, buttons) ---------- */
+const BX=-430,BY=-240,BW=990,BH=770;let vb={x:BX,y:BY,w:BW},anim=0;
+const narrow=()=>matchMedia("(max-width:900px),(max-height:500px) and (orientation:landscape)").matches;
+function applyVB(){$("map").setAttribute("viewBox",`${vb.x.toFixed(1)} ${vb.y.toFixed(1)} ${vb.w.toFixed(1)} ${(vb.w*BH/BW).toFixed(1)}`)}
+function clampVB(){vb.w=Math.max(300,Math.min(BW,vb.w));const h=vb.w*BH/BW;let cx=vb.x+vb.w/2,cy=vb.y+h/2;
+ if(vb.w>=BW){cx=BX+BW/2;cy=BY+BH/2}else{cx=Math.max(BX,Math.min(BX+BW,cx));cy=Math.max(BY,Math.min(BY+BH,cy))}
+ vb.x=cx-vb.w/2;vb.y=cy-h/2}
+function geo(){const r=$("map").getBoundingClientRect(),h=vb.w*BH/BW,k=Math.max(vb.w/r.width,h/r.height)||1;return{r,k,ox:(r.width-vb.w/k)/2,oy:(r.height-h/k)/2}}
+function zoomAt(f,cx,cy){const g=geo(),px=vb.x+(cx-g.r.left-g.ox)*g.k,py=vb.y+(cy-g.r.top-g.oy)*g.k,w0=vb.w;
+ vb.w=Math.max(300,Math.min(BW,vb.w*f));const q=vb.w/w0;vb.x=px-(px-vb.x)*q;vb.y=py-(py-vb.y)*q;clampVB();applyVB()}
+function animateVB(to,instant){cancelAnimationFrame(anim);const from={...vb},t0=performance.now(),D=instant||matchMedia("(prefers-reduced-motion: reduce)").matches?0:380;
+ const f=t=>{const p=D?Math.min(1,(t-t0)/D):1,e=1-Math.pow(1-p,3);vb={x:from.x+(to.x-from.x)*e,y:from.y+(to.y-from.y)*e,w:from.w+(to.w-from.w)*e};clampVB();applyVB();if(p<1)anim=requestAnimationFrame(f)};f(t0)}
+function focusZone(i,instant){if(!narrow()&&vb.w>=BW)return;const[ox,oy]=plot(i),[cx,cy]=iso(ox+1.5,oy+1.5),r=$("map").getBoundingClientRect();
+ const w=vb.w<BW?vb.w:Math.min(BW,Math.max(420,r.width*1.25));animateVB({x:cx-w/2,y:cy-60-w*BH/BW/2,w},instant)}
+{const m=$("map"),pts=new Map();let moved=0;
+ const mid=a=>[a.reduce((s,o)=>s+o.x,0)/a.length,a.reduce((s,o)=>s+o.y,0)/a.length],dist=a=>a.length<2?0:Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y);
+ m.addEventListener("pointerdown",e=>{if(e.button>0)return;if(!pts.size)moved=0;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});cancelAnimationFrame(anim)});
+ addEventListener("pointermove",e=>{const p=pts.get(e.pointerId);if(!p)return;const old=[...pts.values()].map(o=>({...o}));p.x=e.clientX;p.y=e.clientY;const now=[...pts.values()];
+  const[ax,ay]=mid(old),[bx,by]=mid(now);moved+=Math.hypot(bx-ax,by-ay)+Math.abs(dist(now)-dist(old));if(moved<6)return;
+  m.classList.add("drag");const{k}=geo();vb.x-=(bx-ax)*k;vb.y-=(by-ay)*k;clampVB();
+  if(now.length>1&&dist(now)>0)zoomAt(dist(old)/dist(now),bx,by);else applyVB()});
+ const up=e=>{pts.delete(e.pointerId);if(!pts.size)m.classList.remove("drag")};addEventListener("pointerup",up);addEventListener("pointercancel",up);
+ m.addEventListener("click",e=>{if(moved>=6){e.stopPropagation();e.preventDefault()}},true);
+ m.addEventListener("wheel",e=>{e.preventDefault();cancelAnimationFrame(anim);zoomAt(Math.exp(e.deltaY*(e.ctrlKey?.01:.0015)),e.clientX,e.clientY)},{passive:false});
+ const ctr=f=>{const r=m.getBoundingClientRect();cancelAnimationFrame(anim);zoomAt(f,r.left+r.width/2,r.top+r.height/2)};
+ $("zin").onclick=()=>ctr(1/1.4);$("zout").onclick=()=>ctr(1.4);$("zfit").onclick=()=>animateVB({x:BX,y:BY,w:BW})}
 
 /* ---------- HUD & SIDE PANEL ---------- */
 function hud(){const{r,n,t}=rank(),pc=n?Math.round((t-r[0])/(n[0]-r[0])*100):100;
- $("hud").innerHTML=`<div class="chip">Rank <strong>${r[1]}</strong><span class="rankbar"><i style="width:${pc}%"></i></span></div><div class="chip">★ <strong>${t}</strong>/108</div><div class="chip">Built <strong>${built()}</strong>/12</div><button class="ghost" id="hHow">How it works</button><button class="ghost" id="hGl">Glossary</button><button class="ghost" id="hSet">Settings</button>${built()===12?'<button class="pri" id="hCert">Certificate</button>':""}`;
- $("hHow").onclick=intro;$("hGl").onclick=gloss;$("hSet").onclick=settings;if($("hCert"))$("hCert").onclick=cert}
+ $("hud").innerHTML=`<div class="chip"><span class="lbl">Rank</span> <strong>${r[1]}</strong><span class="rankbar"><i style="width:${pc}%"></i></span></div><div class="chip">★ <strong>${t}</strong>/108</div><div class="chip">Built <strong>${built()}</strong>/12</div>`;
+ $("nav").innerHTML=`<button class="ghost desk" data-a="how">How it works</button><button class="ghost desk" data-a="gl">Glossary</button><button class="ghost desk" data-a="set">Settings</button>${built()===12?'<button class="pri desk" data-a="cert">Certificate</button>':""}<button class="ghost mob" data-a="menu" aria-label="Menu"><span aria-hidden="true">☰</span> Menu</button>`;
+ $("nav").querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>ACT[b.dataset.a]())}
+function menu(){const items=[["how","How it works","Missions, controls and the golden path"],["gl","Glossary","Words you will meet on site"],["set","Settings","Unlock zones, sound, start over"]];
+ if(built()===12)items.unshift(["cert","Certificate","You built the whole plant"]);
+ open(`<div class="row"><h2>Menu</h2><span class="sp"></span><button class="ghost" id="x">Close</button></div><div class="mis" style="margin-top:16px">${items.map(([a,t,d])=>`<button data-a="${a}"><span><b>${t}</b><small>${d}</small></span><span aria-hidden="true">›</span></button>`).join("")}</div>`);
+ $("x").onclick=close;$("box").querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>ACT[b.dataset.a]())}
+const ACT={how:()=>intro(),gl:()=>gloss(),set:()=>settings(),cert:()=>cert(),menu:()=>menu()};
 function side(){const i=S.sel,z=ZONES[i],un=unlocked(i),p=prog(z);
  const el=$("side");el.style.setProperty("--zc",`hsl(${z.hue} 85% 58%)`);
- el.innerHTML=`<div class="kick">Zone ${i+1} of 12 · ${p===3?"Built":p?"Under construction":"Not started"}</div><h2 style="font-size:32px;margin:4px 0">${esc(z.name)}</h2><div class="where">${esc(z.where)}</div>
+ el.innerHTML=`<div class="strip" id="strip" aria-label="Zones">${ZONES.map((q,k)=>{const pp=prog(q),u=unlocked(k);return `<button class="${k===i?"on":""} ${u?"":"lk"}" data-z="${k}" style="--c:hsl(${q.hue} 85% 58%)" aria-current="${k===i}">${u?"":"🔒 "}${esc(q.name)}<span class="dots">${[0,1,2].map(d=>`<i class="${d<pp?"f":""}"></i>`).join("")}</span></button>`}).join("")}</div>
+ <div class="zhead"><button class="ghost" data-step="-1" aria-label="Previous zone" ${i===0?"disabled":""}>‹</button><div class="sp"><div class="kick">Zone ${i+1} of 12 · ${p===3?"Built":p?"Under construction":"Not started"}</div><h2 class="zname">${esc(z.name)}</h2></div><button class="ghost" data-step="1" aria-label="Next zone" ${i===11?"disabled":""}>›</button></div><div class="where">${esc(z.where)}</div>
  <ol class="flow">${z.brief.map((b,k)=>`<li class="${k<Math.ceil(z.brief.length*p/3)?"on":""}">${esc(b)}</li>`).join("")}</ol>
  ${un?`<div class="mis">${["seq","gate","hunt"].map(m=>`<button data-m="${m}"><span><b>${MT[m][0]}</b><small>${esc(z[m].t)}</small></span><span class="stars">${starStr(st(z,m))}</span></button>`).join("")}</div>
  <p class="kick" style="margin-top:14px">Win all three missions to finish building this zone. Each one adds a floor.</p>`
  :`<div class="locked">Finish <b>${esc(ZONES[i-1].name)}</b> to unlock this zone. Presenting? Turn on <b>Unlock all zones</b> in Settings.</div>`}
  <p class="foot">Training simulation built from the Zerro Workbench screens. Records shown are fictional.</p>`;
- el.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>play(i,b.dataset.m))}
+ el.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>play(i,b.dataset.m));
+ el.querySelectorAll("[data-z]").forEach(b=>b.onclick=()=>select(+b.dataset.z,true));
+ el.querySelectorAll("[data-step]").forEach(b=>b.onclick=()=>select(i+ +b.dataset.step,true));
+ const sb=$("strip"),on=sb.querySelector(".on");if(on&&sb.clientWidth)sb.scrollLeft=on.offsetLeft-sb.clientWidth/2+on.offsetWidth/2}
 function refresh(){hud();drawMap();side();save()}
 
 /* ---------- MODAL ---------- */
@@ -300,10 +415,11 @@ function intro(){S.seen=true;save();
  <h3 style="font-size:22px;margin-top:18px">Every discipline follows the same golden path</h3>
  <div class="golden">${GOLDEN.map((g,k)=>`<span style="animation-delay:${k*.08}s">${esc(g)}</span>`).join("")}</div>
  <p>Each zone has three missions:</p>
- <div class="gloss"><div><b>Sequence</b><br>Put the real workflow steps in order.</div><div><b>Gatekeeper</b><br>Records roll in on the belt. Pass the good ones, hold the bad ones. Use ← and → keys.</div><div><b>Spot the error</b><br>A report has mistakes. Find them before you run out of lives.</div></div>
+ <div class="gloss"><div><b>Sequence</b><br>Put the real workflow steps in order.</div><div><b>Gatekeeper</b><br>Records roll in on the belt. Pass the good ones, hold the bad ones. <span class="hint-keys">Use ← and → keys.</span><span class="hint-touch">Swipe the card left or right.</span></div><div><b>Spot the error</b><br>A report has mistakes. Find them before you run out of lives.</div></div>
  <p style="margin-top:14px">Every win adds a floor to the building. Collect stars, climb from Trainee to Project Director, and bring the plant online.</p>
- <div class="row" style="margin-top:18px"><input id="nm" placeholder="Your name" value="${esc(S.name)}" aria-label="Your name"><span class="sp"></span><button class="pri" id="go">Start building</button></div>`);
- $("go").onclick=()=>{S.name=$("nm").value.trim();sfx.good();close();refresh()}}
+ <div class="row" style="margin-top:18px"><input id="nm" placeholder="Your name" value="${esc(S.name)}" aria-label="Your name" autocomplete="name" enterkeyhint="go" style="flex:1 1 200px"><button class="pri" id="go" style="flex:1 1 160px">Start building</button></div>`);
+ $("go").onclick=()=>{S.name=$("nm").value.trim();sfx.good();close();refresh();if(narrow())focusZone(S.sel)};
+ $("nm").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();$("go").click()}}}
 function gloss(){open(`<h2>Glossary</h2><p class="kick">The words you will meet on site and in Zerro.</p><div class="gloss">${GLOSS.map(g=>`<div><b>${esc(g[0])}</b><br>${esc(g[1])}</div>`).join("")}</div><div class="row" style="margin-top:18px"><span class="sp"></span><button class="pri" id="x">Close</button></div>`);$("x").onclick=close}
 function settings(){open(`<h2>Settings</h2>
  <div class="mis" style="margin-top:16px"><button id="s1"><span><b>Unlock all zones</b><small>For demos: play any discipline in any order</small></span><span>${S.open?"On":"Off"}</span></button>
@@ -343,8 +459,15 @@ function gate(i){const z=ZONES[i],items=shuffle(z.gate.items);let k=0,ok=0,strea
  const ask=()=>{const it=items[k];start=Date.now();
   open(`${head(z,"gate")}<div class="row kick"><span>Item ${k+1} of ${items.length}</span><span class="sp"></span><span>Streak ×${streak}</span><span>Score ${pts}</span></div>
   <div class="belt"><div class="item"><small>${esc(z.area)} · incoming record</small>${esc(it[0])}</div><div class="timer"><i id="tm" style="width:100%"></i></div></div>
+  <p class="kick hint-touch" style="margin:0 0 10px;text-align:center">Swipe the card ← to hold, → to pass, or tap a button.</p>
   <div class="row"><button class="big hold" id="h">← Hold</button><button class="big pass" id="p">Pass →</button></div><div id="fbk"></div>`,z.hue);
   $("q").onclick=close;requestAnimationFrame(()=>{const t=$("tm");if(t){t.style.transitionDuration="12s";t.style.width="0%"}});
+  const card=$("box").querySelector(".item");let sx=null;
+  card.onpointerdown=e=>{if($("h").disabled)return;sx=e.clientX;card.style.transition="none";try{card.setPointerCapture(e.pointerId)}catch(_){}};
+  card.onpointermove=e=>{if(sx==null)return;const dx=e.clientX-sx;card.style.transform=`translateX(${dx}px) rotate(${dx/25}deg)`;card.style.boxShadow=`0 10px 0 #0006,0 0 0 4px ${dx>40?"#22c3e6":dx<-40?"#ff4d5e":"transparent"}`};
+  card.onpointerup=e=>{if(sx==null)return;const dx=e.clientX-sx;sx=null;card.style.transition="transform .25s,box-shadow .25s";card.style.boxShadow="";
+   card.style.transform="";if(Math.abs(dx)>70&&!$("h").disabled)ans(dx>0?1:0)};
+  card.onpointercancel=()=>{sx=null;card.style.transform="";card.style.boxShadow=""};
   timer=setTimeout(()=>ans(-1),12000);$("h").onclick=()=>ans(0);$("p").onclick=()=>ans(1);
   keyH=e=>{if(e.key==="ArrowLeft")ans(0);if(e.key==="ArrowRight")ans(1)}};
  const ans=v=>{clearTimeout(timer);const it=items[k],right=v===it[1];keyH=null;
@@ -378,7 +501,8 @@ function tick(){cx2.clearRect(0,0,cv.width,cv.height);parts.forEach(p=>{p.x+=p.v
 $("modal").addEventListener("click",e=>{if(e.target.id==="modal")close()});
 
 /* ---------- BOOT ---------- */
-const boot=d=>{if(d&&d.stars)Object.assign(S,d);refresh();if(!S.seen)intro()};
+const boot=d=>{if(d&&d.stars)Object.assign(S,d);refresh();if(narrow())focusZone(S.sel,true);if(!S.seen)intro()};
+let wasNarrow=narrow();addEventListener("resize",()=>{const n=narrow();if(n!==wasNarrow){wasNarrow=n;if(n)focusZone(S.sel,true);else animateVB({x:BX,y:BY,w:BW},true);side()}});
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data);
 }
 </script>
